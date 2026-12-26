@@ -287,3 +287,14 @@ input:not([type=radio],[type=checkbox],[type=color],[type=range]),select,textare
 /* Product page on tablets and phones: the piece first, then its name, then the buying */
 @container shop (max-width:900px){.stage{height:auto;grid-template-columns:minmax(0,560px);justify-content:center;grid-template-areas:"gal" "views" "pi" "pb";grid-template-rows:none;padding:0 16px 24px}.gal{height:clamp(320px,58svh,620px)}.pi{text-align:center;padding-top:6px}.pi h1{font-size:clamp(26px,7cqi,36px)}.lead{margin-inline:auto}.pi .opt p,.pi .sw{justify-content:center}.pi .opt{margin:18px 0 22px}}
 @media(prefers-reduced-motion:reduce){.gal img{transition:none!important}}
+/* ---------- main banner with a product: two cut-out photos on either side of the logo ---------- */
+.duo{position:absolute;inset:68px 0 0 50%;display:flex;align-items:center;justify-content:center;translate:calc(var(--mx,0)*-22px) calc(var(--my,0)*-14px);transition:translate .6s cubic-bezier(.2,.8,.2,1)}
+.duo a{position:relative;width:26cqi;height:min(74%,36cqi);display:block;animation:bob 8s ease-in-out infinite}.duo a+a{animation-delay:-4s}
+.duo a::before{content:"";position:absolute;inset:-14% -24%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sky) 46%,transparent),color-mix(in srgb,var(--sky) 18%,transparent) 50%,transparent)}
+.duo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;rotate:-5deg;filter:drop-shadow(0 24px 28px rgb(0 0 0/.34));transition:scale .5s cubic-bezier(.2,.8,.2,1);animation:fade .6s ease-out}.duo a+a img{rotate:5deg}
+.duo .low{-webkit-mask:linear-gradient(#000 84%,transparent);mask:linear-gradient(#000 84%,transparent)}
+@media(hover:hover){.duo a:hover img{scale:1.04}}
+.at-home .hs:first-child .duo{inset:68px 0 0;gap:min(43cqi,670px)}.at-home .hs:first-child .duo a{width:min(27cqi,500px)}
+.at-home .hs:first-child .pair .panes{opacity:.4}.pair .biglogo{width:min(42cqi,640px)}
+@container shop (max-width:900px){.at-home .hs:first-child .duo{inset:36% 0 calc(clamp(44px,7svh,76px) + 66px);gap:0}.at-home .hs:first-child .duo a{width:56cqi;height:100%;margin-inline:-4cqi;translate:0 -5%}.at-home .hs:first-child .duo a+a{translate:0 5%}.pair .biglogo{width:80cqi;top:25%}}
+@media(prefers-reduced-motion:reduce){.duo,.duo *{animation:none!important;transition:none!important}}

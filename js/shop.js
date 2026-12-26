@@ -33,8 +33,7 @@ function productHTML(id){const p=byId(id);if(!p||!p.visible)return missing('This
   ${rel.length?`<section class="wrap sec"><h2>Goes well with it</h2>${grid(rel)}</section>`:''}`}
 /* The product page opens on an empty page with only the piece in the middle. Cut (cut.js) removes each photo's background. */
 const shotClass=g=>(g.raw?'raw ':'')+(g.low?'low':'');
-// Photos of the piece by itself come first. Photos on a model run off the bottom edge, so they follow, and so do photos that could not be cut out.
-function shotsOf(p){const a=(p.colors[pickOf(p).c]?.imgs||[]).filter(th),r=m=>{const g=Cut.get(m);return g.low||g.raw?1:0};return a.every(Cut.get)?a.sort((x,y)=>r(x)-r(y)):a}
+const shotsOf=p=>Cut.sort((p.colors[pickOf(p).c]?.imgs||[]).filter(th));
 const viewOf=p=>{const v=pickOf(p).v||0;return v<shotsOf(p).length?v:0};
 const readyShots=p=>Promise.all(shotsOf(p).map(Cut.small));
 async function showShots(){const g=$('.stage .gal'),p=g&&byId(g.dataset.id);if(!p)return;let a=shotsOf(p);const put=(m,i)=>{const c=Cut.get(m),e=$(`img[data-i="${i}"]`,g);if(!e||!c||e.src===c.u)return;const first=e.classList.contains('wait');e.src=c.u;e.className=(e.classList.contains('on')?'on ':'')+shotClass(c);if(first&&!calm.matches)e.animate([{opacity:0},{}],300)};

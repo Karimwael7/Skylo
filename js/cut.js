@@ -1,4 +1,4 @@
-// Lifts a product off its plain studio background, so only the piece shows on the product page.
+// Lifts a product off its plain studio background, so only the piece shows on the product page and in the main banner.
 // A photo that is already cut out is only trimmed. A photo with a busy background is left exactly as it is.
 const Cut=(()=>{
   const done={}; // photo id -> {t,f}: the cut small copy and the cut full size. Each is {u,low,raw}
@@ -43,5 +43,7 @@ const Cut=(()=>{
     const o=document.createElement('canvas');o.width=r-l;o.height=b-t;o.getContext('2d').drawImage(c,-l,-t);
     const u=await new Promise(z=>o.toBlob(z,'image/webp',.92));return u?{u:URL.createObjectURL(u),low,raw:false}:raw}
   const make=async(m,k,src)=>{const e=done[m.id]??={};return e[k]??=await (e['p'+k]??=lift(src).catch(()=>({u:src,low:false,raw:true})))};
-  return {lift,get:m=>done[m.id]?.f||done[m.id]?.t,small:m=>make(m,'t',th(m)),async big(m){const u=await photo(m.id);return u?make(m,'f',u):null}}
+  const get=m=>done[m.id]?.f||done[m.id]?.t,later=m=>get(m).low||get(m).raw?1:0;
+  // Photos of the piece by itself come first. Photos on a model run off the bottom edge, so they follow, and so do photos that could not be cut out.
+  return {lift,get,sort:a=>a.every(get)?[...a].sort((x,y)=>later(x)-later(y)):a,small:m=>make(m,'t',th(m)),async big(m){const u=await photo(m.id);return u?make(m,'f',u):null}}
 })();
