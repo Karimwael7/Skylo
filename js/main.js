@@ -12,6 +12,7 @@ function render(keep){
   DARK=Mode.ask(s);document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
   app.innerHTML=frame(shopRoute(h),(h===''||h==='home'?'at-home':'')+(keep?'':' enter'));paint();hydrate(app);if(!keep)reveal(app);
   if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo(0,0);
+  Lift.jump();
   last=h;
 }
 function fresh(){ // new data arrived: update the page without disturbing someone who is typing
@@ -20,6 +21,13 @@ function fresh(){ // new data arrived: update the page without disturbing someon
 // The hero artwork leans slightly with the pointer (no light follows it: the owner does not want hover glows)
 if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.hero,.banner');if(!b)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.x)/r.width,y=(e.clientY-r.y)/r.height;b.style.setProperty('--mx',(x-.5).toFixed(3));b.style.setProperty('--my',(y-.5).toFixed(3))},{passive:true});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(S()&&$('.shop')&&!document.body.classList.contains('is-admin')){DARK=Mode.ask(S());paint()}});
+// Scrolling drives the logo between the banner and the header. It eases towards the scroll position, so mouse wheel steps look smooth.
+{let raf=0;const goal=()=>Lift.on?Math.min(1,Math.max(0,scrollY/Lift.d)):0;
+ const step=()=>{const g=goal(),n=calm.matches?(g>.5?1:0):Lift.p+(g-Lift.p)*.2,end=calm.matches||Math.abs(g-n)<.0015;Lift.draw(end&&!calm.matches?g:n);raf=end?0:requestAnimationFrame(step)};
+ const go=()=>{if(Lift.on&&!raf)raf=requestAnimationFrame(step)};
+ addEventListener('scroll',go,{passive:true});Lift.jump=()=>Lift.draw(calm.matches?(goal()>.5?1:0):goal());
+ const fit=()=>{Lift.size();Lift.jump()};addEventListener('resize',fit);document.fonts?.ready.then(fit);
+ document.addEventListener('load',e=>{if(e.target.matches?.('.home .logo'))fit()},true)}
 // Things rise into place the first time they scroll into view
 let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.IntersectionObserver)return;
   eye=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;e.target.style.setProperty('--d',Math.min(n++,7)*70+'ms');e.target.classList.add('in');eye.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});
