@@ -3,8 +3,10 @@ let last='',shown=false;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function render(keep){
   const {settings:s,products:p}=Store.data,app=$('#app'),h=decodeURIComponent(location.hash.slice(1));
+  if(s===false||(s&&p))Splash.done();
   if(s===false)return app.innerHTML=`<div class="boot"><div class="bootlogo">${logo('word',0,{brand:{name:'Skylo'}})}</div><h1>Opening soon</h1><p>We are getting the shop ready. Come back in a little while.</p></div>`;
-  if(!s||!p)return;
+  if(!s||!p){if(last!==h&&$('#app>.skel')){last=h;app.innerHTML=SK.shop(h)}return}
+  try{localStorage.setItem('skylo-count',PR().length)}catch(e){}
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
   if(!keep&&last!==h){ui.need='';ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
   DARK=Mode.ask(s);document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
@@ -15,8 +17,8 @@ function render(keep){
 function fresh(){ // new data arrived: update the page without disturbing someone who is typing
   const t=document.activeElement;if(ui.busy)return;if(last==='checkout'&&$('#sum')&&t?.matches('input,select,textarea')){if(t.id!=='co-code')$('#sum').innerHTML=sumHTML()}else render(shown);shown=true;
   if($('#drawer').open)$('#drawer').innerHTML=drawerHTML()}
-// The hero and the feature banner answer to the pointer
-if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.hero,.banner');if(!b)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.x)/r.width,y=(e.clientY-r.y)/r.height;b.style.setProperty('--px',x*100+'%');b.style.setProperty('--py',y*100+'%');b.style.setProperty('--mx',(x-.5).toFixed(3));b.style.setProperty('--my',(y-.5).toFixed(3))},{passive:true});
+// The hero artwork leans slightly with the pointer (no light follows it: the owner does not want hover glows)
+if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.hero,.banner');if(!b)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.x)/r.width,y=(e.clientY-r.y)/r.height;b.style.setProperty('--mx',(x-.5).toFixed(3));b.style.setProperty('--my',(y-.5).toFixed(3))},{passive:true});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(S()&&$('.shop')&&!document.body.classList.contains('is-admin')){DARK=Mode.ask(S());paint()}});
 // Things rise into place the first time they scroll into view
 let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.IntersectionObserver)return;
@@ -37,12 +39,12 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
 {
   try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'))}catch(e){}
-  const app=connect(),fail=e=>{console.error(e);if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
+  const app=connect(),fail=e=>{console.error(e);Splash.done();if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
   // An empty answer from the browser's saved copy is not final, so wait for the server to confirm it. The confirmation
   // changes no documents, only the snapshot's metadata, so it is delivered only with includeMetadataChanges.
   const live={includeMetadataChanges:true};
   FB.onSnapshot(FB.doc(db,'settings','store'),live,d=>{if(!d.exists()&&d.metadata.fromCache)return;const v=d.exists()?d.data():false,j=JSON.stringify(v);if(j===fresh.was)return;fresh.was=j;Store.data.settings=v;fresh()},fail);
   FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),live,q=>{if(q.empty&&q.metadata.fromCache)return;if(Store.data.products?.length===q.size&&!q.docChanges().length)return;Store.data.products=q.docs.map(d=>({...d.data(),id:d.id}));fresh()},fail);
-  setTimeout(()=>{if($('#app>p.boot'))$('#app').innerHTML='<div class="boot"><h1>Still connecting</h1><p>This is taking longer than usual. The shop will open as soon as it connects, or you can refresh the page.</p></div>'},12000);
+  setTimeout(()=>{if($('#app>.skel,#app>p.boot'))$('#app').innerHTML='<div class="boot"><h1>Still connecting</h1><p>This is taking longer than usual. The shop will open as soon as it connects, or you can refresh the page.</p></div>'},12000);
   if(!LOCAL)FB.isSupported().then(y=>y&&FB.getAnalytics(app)).catch(()=>{});
 }
