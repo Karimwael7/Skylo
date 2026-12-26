@@ -38,7 +38,11 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f){ui.f
 {
   try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'))}catch(e){}
   const app=connect(),fail=e=>{console.error(e);if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
-  FB.onSnapshot(FB.doc(db,'settings','store'),d=>{if(!d.exists()&&d.metadata.fromCache)return;Store.data.settings=d.exists()?d.data():false;fresh()},fail);
-  FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),q=>{if(q.empty&&q.metadata.fromCache)return;Store.data.products=q.docs.map(d=>({...d.data(),id:d.id}));fresh()},fail);
+  // An empty answer from the browser's saved copy is not final, so wait for the server to confirm it. The confirmation
+  // changes no documents, only the snapshot's metadata, so it is delivered only with includeMetadataChanges.
+  const live={includeMetadataChanges:true};
+  FB.onSnapshot(FB.doc(db,'settings','store'),live,d=>{if(!d.exists()&&d.metadata.fromCache)return;const v=d.exists()?d.data():false,j=JSON.stringify(v);if(j===fresh.was)return;fresh.was=j;Store.data.settings=v;fresh()},fail);
+  FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),live,q=>{if(q.empty&&q.metadata.fromCache)return;if(Store.data.products?.length===q.size&&!q.docChanges().length)return;Store.data.products=q.docs.map(d=>({...d.data(),id:d.id}));fresh()},fail);
+  setTimeout(()=>{if($('#app>p.boot'))$('#app').innerHTML='<div class="boot"><h1>Still connecting</h1><p>This is taking longer than usual. The shop will open as soon as it connects, or you can refresh the page.</p></div>'},12000);
   if(!LOCAL)FB.isSupported().then(y=>y&&FB.getAnalytics(app)).catch(()=>{});
 }
