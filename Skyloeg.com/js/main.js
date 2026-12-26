@@ -1,0 +1,44 @@
+// Boot, live data, routing and events for the shop website.
+let last='',shown=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function render(keep){
+  const {settings:s,products:p}=Store.data,app=$('#app'),h=decodeURIComponent(location.hash.slice(1));
+  if(s===false)return app.innerHTML=`<div class="boot"><div class="bootlogo">${logo('word',0,{brand:{name:'Skylo'}})}</div><h1>Opening soon</h1><p>We are getting the shop ready. Come back in a little while.</p></div>`;
+  if(!s||!p)return;
+  const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
+  if(!keep&&last!==h){ui.need='';ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
+  DARK=Mode.ask(s);document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
+  app.innerHTML=frame(shopRoute(h),(h===''||h==='home'?'at-home':'')+(keep?'':' enter'));paint();hydrate(app);if(!keep)reveal(app);
+  if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo(0,0);
+  last=h;
+}
+function fresh(){ // new data arrived: update the page without disturbing someone who is typing
+  const t=document.activeElement;if(ui.busy)return;if(last==='checkout'&&$('#sum')&&t?.matches('input,select,textarea')){if(t.id!=='co-code')$('#sum').innerHTML=sumHTML()}else render(shown);shown=true;
+  if($('#drawer').open)$('#drawer').innerHTML=drawerHTML()}
+// The hero and the feature banner answer to the pointer
+if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.hero,.banner');if(!b)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.x)/r.width,y=(e.clientY-r.y)/r.height;b.style.setProperty('--px',x*100+'%');b.style.setProperty('--py',y*100+'%');b.style.setProperty('--mx',(x-.5).toFixed(3));b.style.setProperty('--my',(y-.5).toFixed(3))},{passive:true});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(S()&&$('.shop')&&!document.body.classList.contains('is-admin')){DARK=Mode.ask(S());paint()}});
+// Things rise into place the first time they scroll into view
+let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.IntersectionObserver)return;
+  eye=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;e.target.style.setProperty('--d',Math.min(n++,7)*70+'ms');e.target.classList.add('in');eye.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});
+  $$('.card,.cat,.prom>div,.banner,.news .wrap,.sec>h2,.row,.big',root).forEach(e=>{e.classList.add('rv');eye.observe(e)})}
+// The photo you tapped grows into the product page, where the browser supports it
+let tapped;document.addEventListener('click',e=>{const a=e.target.closest('.card a[href^="#product-"]');tapped=a?.closest('.card').querySelector('.pic img:not(.backv)')},true);
+addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!document.startViewTransition||calm.matches||document.hidden){tapped=null;return go()}
+  const t=tapped;tapped=null;if(t)t.style.viewTransitionName='piece';document.startViewTransition(()=>{if(t)t.style.viewTransitionName='';go();const p=t&&$('.gal img');if(p){p.style.viewTransitionName='piece';setTimeout(()=>p.style.viewTransitionName='',700)}}).finished.catch(()=>{})});
+document.addEventListener('click',e=>{
+  if(e.target.matches('dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled||!shopAct[b.dataset.act])return;if(b.tagName!=='A')e.preventDefault();shopAct[b.dataset.act](b,e)});
+document.addEventListener('submit',e=>{e.preventDefault();shopForm[e.target.dataset.form]?.(e.target)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.co){ui.co[d.co]=t.value;delete ui.coErr[d.co];const er=$('#e-'+d.co);if(er){er.remove();t.removeAttribute('aria-invalid')}
+    if(d.co==='zone'){const z=S().delivery.zones.find(z=>z.name===t.value);$('#eta').textContent=z?.days?`Arrives in ${z.days}.`:'';$('#sum').innerHTML=sumHTML()}}
+  else if(t.id==='q')drawSearch(t.value)});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
+{
+  try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'))}catch(e){}
+  const app=connect(),fail=e=>{console.error(e);if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
+  FB.onSnapshot(FB.doc(db,'settings','store'),d=>{if(!d.exists()&&d.metadata.fromCache)return;Store.data.settings=d.exists()?d.data():false;fresh()},fail);
+  FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),q=>{if(q.empty&&q.metadata.fromCache)return;Store.data.products=q.docs.map(d=>({...d.data(),id:d.id}));fresh()},fail);
+  if(!LOCAL)FB.isSupported().then(y=>y&&FB.getAnalytics(app)).catch(()=>{});
+}
