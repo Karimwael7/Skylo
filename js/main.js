@@ -8,9 +8,9 @@ function render(keep){
   if(!s||!p){if(last!==h&&$('#app>.skel')){last=h;app.innerHTML=SK.shop(h)}return}
   try{localStorage.setItem('skylo-count',PR().length)}catch(e){}
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
-  if(!keep&&last!==h){ui.need='';ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
+  if(!keep&&last!==h){ui.need='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
   DARK=Mode.ask(s);document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
-  app.innerHTML=frame(shopRoute(h),(h===''||h==='home'?'at-home':'')+(keep?'':' enter'));paint();hydrate(app);if(!keep)reveal(app);
+  app.innerHTML=frame(shopRoute(h),(h===''||h==='home'?'at-home':h.startsWith('product-')?'at-piece':'')+(keep?'':' enter'));paint();hydrate(app);showShots();if(!keep)reveal(app);
   if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo(0,0);
   Lift.jump();
   last=h;
@@ -35,10 +35,14 @@ let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.Interse
 // The photo you tapped grows into the product page, where the browser supports it
 let tapped;document.addEventListener('click',e=>{const a=e.target.closest('.card a[href^="#product-"]');tapped=a?.closest('.card').querySelector('.pic img:not(.backv)')},true);
 addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!document.startViewTransition||calm.matches||document.hidden){tapped=null;return go()}
-  const t=tapped;tapped=null;if(t)t.style.viewTransitionName='piece';document.startViewTransition(()=>{if(t)t.style.viewTransitionName='';go();const p=t&&$('.gal img');if(p){p.style.viewTransitionName='piece';setTimeout(()=>p.style.viewTransitionName='',700)}}).finished.catch(()=>{})});
+  const t=tapped;tapped=null;if(t)t.style.viewTransitionName='piece';const next=location.hash.startsWith('#product-')&&byId(decodeURIComponent(location.hash.slice(9)));document.startViewTransition(async()=>{if(next)await Promise.race([readyShots(next),new Promise(r=>setTimeout(r,900))]);if(t)t.style.viewTransitionName='';go();const p=t&&$('.gal .on');if(p){p.style.viewTransitionName='piece';setTimeout(()=>p.style.viewTransitionName='',900)}}).finished.catch(()=>{})});
 document.addEventListener('click',e=>{
   if(e.target.matches('dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();return}
   const b=e.target.closest('[data-act]');if(!b||b.disabled||!shopAct[b.dataset.act])return;if(b.tagName!=='A')e.preventDefault();shopAct[b.dataset.act](b,e)});
+// Product photos: swipe on a phone, arrow keys on a computer
+let swiped=false,from=null;document.addEventListener('pointerdown',e=>{swiped=false;from=e.pointerType==='touch'&&e.target.closest('.stage .gal')?e:null});
+document.addEventListener('pointerup',e=>{if(!from)return;const x=e.clientX-from.clientX,y=e.clientY-from.clientY;from=null;if(Math.abs(x)>36&&Math.abs(x)>Math.abs(y)){swiped=true;step(x<0?1:-1)}});
+document.addEventListener('keydown',e=>{if(!/^Arrow(Left|Right)$/.test(e.key)||e.target.matches('input,select,textarea')||$('dialog[open]'))return;step(e.key==='ArrowRight'?1:-1)});
 document.addEventListener('submit',e=>{e.preventDefault();shopForm[e.target.dataset.form]?.(e.target)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.co){ui.co[d.co]=t.value;delete ui.coErr[d.co];const er=$('#e-'+d.co);if(er){er.remove();t.removeAttribute('aria-invalid')}
