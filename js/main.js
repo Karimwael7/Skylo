@@ -30,7 +30,7 @@ if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener(
 // Things rise into place the first time they scroll into view
 let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.IntersectionObserver)return;
   eye=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;e.target.style.setProperty('--d',Math.min(n++,7)*70+'ms');e.target.classList.add('in');eye.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});
-  $$('.card,.feat>*,.cat,.prom>div,.banner,.news .wrap,.sec>h2,.row',root).forEach(e=>{e.classList.add('rv');eye.observe(e)})}
+  $$('.card,.feat>*,.cat,.prom>div,.banner,.news .wrap,.sec:not(.doc)>h2,.row',root).forEach(e=>{e.classList.add('rv');eye.observe(e)})}
 // The photo you tapped grows into the product page, where the browser supports it
 let tapped;document.addEventListener('click',e=>{const a=e.target.closest('.card a[href^="#product-"]');tapped=a?.closest('.card').querySelector('.pic img:not(.backv)')},true);
 addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!document.startViewTransition||calm.matches||document.hidden){tapped=null;return go()}

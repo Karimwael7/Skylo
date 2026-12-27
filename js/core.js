@@ -43,7 +43,15 @@ const SKYLO={sky:'#ECDFC8',midnight:'#141A33',aqua:'#C8A878',page:'#FCFAF5',zone
 // Whatever the owner picks after that is kept.
 const HEAD='Bodoni Moda',TYPE=3;
 function fresher(s){const l=s?.look;if(l&&l.type!==TYPE)Object.assign(l,SKYLO,{font:HEAD,type:TYPE});
-  s?.sections?.forEach(x=>{if(x.type==='hero'&&(x.image||!x.images)){x.images=[...(x.image?[x.image]:[]),...(x.images||[]).filter(m=>m.id!==x.image?.id)];x.image=null}});return s} // the main banner's one photo became a list
+  s?.sections?.forEach(x=>{if(x.type==='hero'&&(x.image||!x.images)){x.images=[...(x.image?[x.image]:[]),...(x.images||[]).filter(m=>m.id!==x.image?.id)];x.image=null}}); // the main banner's one photo became a list
+  // Once: the close-ups after the categories, the buying facts lower down, and the last cover photo, whole, beside the sign-up form
+  if(s?.sections&&!s.more){s.more=1;const a=s.sections,at=t=>a.findIndex(x=>x.type===t),n=at('newsletter'),f=at('facts'),c=at('categories'),im=a.find(x=>x.type==='hero')?.images||[];
+    if(n>=0&&!a[n].image&&im.length>1)a[n].image=im.at(-1);
+    if(f>=0&&n>f){const [x]=a.splice(f,1);x.on=true;a.splice(at('newsletter'),0,x)}
+    if(at('details')<0)a.splice((c<0?a.length-1:at('categories'))+1,0,{id:'details',type:'details',on:true,title:'Up close',product:'',items:CLOSE})}
+  if(s&&!s.legal){s.legal=1;s.pages??=[];LEGAL.forEach(p=>{if(!s.pages.some(x=>x.id===p.id))s.pages.push({...p})})} // once: the terms and privacy pages
+  return s}
+const CLOSE='Signature on the chest | Black 3 | chest\nCairo Atelier across the back | Grey 4 | back\nFront pocket and ribbed cuffs | Grey 3 | pocket';
 const lit=s=>s.look.zone!=='dark';
 function themeVars(s){
   const l=s.look,m=hexOk(l.midnight),f=FONTS[l.font]?l.font:HEAD;
