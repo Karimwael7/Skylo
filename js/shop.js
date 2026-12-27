@@ -116,7 +116,19 @@ const Nav={at:history.state?.i||0,ys:{},top:0,
   back(){const s=history.state;if(s?.i>0&&s.from!=='checkout')return history.back();this.swap=true;location.replace('#'+this.up())}};
 Nav.here=location.hash.slice(1);if(history.state?.i==null)history.replaceState({i:0,from:''},'');history.scrollRestoration='manual';addEventListener('hashchange',()=>Nav.moved());
 const backHTML=h=>h===''||h==='home'?'':`<div class="wrap backbar"><button type="button" class="bk" data-act="back">${I(IC.back)}<span>Back</span></button></div>`;
+// Slides a row of photos by one screenful. A new press while it is moving keeps the speed and only moves the goal, so quick presses
+// never stop and start. (The browser's own smooth scrolling begins again from zero each time.) Touching or scrolling the row takes over.
+const Row={go(r,d){const step=r.clientWidth+parseFloat(getComputedStyle(r).columnGap),max=r.scrollWidth-r.clientWidth,m=r.move??={v:0};
+    m.to=Math.min(max,Math.max(0,(Math.round((m.raf?m.to:r.scrollLeft)/step*2)/2+d)*step));
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches){r.scrollLeft=m.to;return}
+    if(m.raf)return;m.x=r.scrollLeft;m.v=0;r.style.scrollSnapType='none';let last=0;
+    const end=()=>{cancelAnimationFrame(m.raf);m.raf=0;r.style.scrollSnapType='';['wheel','touchstart','pointerdown'].forEach(e=>r.removeEventListener(e,end))};
+    ['wheel','touchstart','pointerdown'].forEach(e=>r.addEventListener(e,end,{passive:true}));
+    const tick=n=>{const t=last?Math.min(.034,(n-last)/1e3):.016,w=11,x=m.x-m.to,k=m.v+w*x,e=Math.exp(-w*t);last=n; // a spring that settles without bouncing
+      m.x=m.to+(x+k*t)*e;m.v=(m.v-w*k*t)*e;if(Math.abs(m.x-m.to)<.4&&Math.abs(m.v)<8){r.scrollLeft=m.to;return end()}r.scrollLeft=m.x;m.raf=requestAnimationFrame(tick)};
+    m.raf=requestAnimationFrame(tick)}};
 const shopAct={
+  crew(b){Row.go($('.small',b.closest('.side')),+b.dataset.d)},
   totop(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('.top .home')?.focus({preventScroll:true})},
   back(){Nav.back()},
   skip(){const m=$('#main');m.focus({preventScroll:true});m.scrollIntoView()},

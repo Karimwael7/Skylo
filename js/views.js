@@ -39,14 +39,16 @@ let seen=new Set(); // products already on the home page, so a row can skip them
 const duoSets=p=>{const c=p.colors.map(c=>c.imgs.filter(th)).filter(a=>a.length);return c.length?[c[0],c[1]||c[0]]:[]};
 const duoShots=p=>{const [a,b]=duoSets(p).map(Cut.sort);return a?[a[0],b[1]||b[0]].filter((m,i,l)=>l.indexOf(m)===i):[]};
 const duoHTML=p=>duoSets(p).flat().every(Cut.get)?duoShots(p).map((m,i)=>`<a href="#product-${esc(p.id)}" aria-label="${esc(p.name)}" ${i?'tabindex="-1" aria-hidden="true"':''}><img src="${Cut.get(m).u}" alt="" class="${Cut.get(m).low?'low':''}" draggable="false"></a>`).join(''):'';
-// One category: a magazine page. One large photo, and a small one of each colour beside it, exactly as they were taken.
-const crewSets=c=>PR().filter(p=>p.category===c).sort((a,b)=>!totalStock(a)-!totalStock(b)).flatMap(p=>p.colors.map(k=>({p,name:k.name,imgs:k.imgs.filter(th)}))).filter(g=>g.imgs.length).slice(0,4);
+// One category: a magazine page. One large photo, and a row of every colour beside it, two at a time with arrows, exactly as they were taken.
+const crewSets=c=>PR().filter(p=>p.category===c).sort((a,b)=>!totalStock(a)-!totalStock(b)).flatMap(p=>p.colors.map(k=>({p,name:k.name,imgs:k.imgs.filter(th)}))).filter(g=>g.imgs.length);
 function crewHTML(c){const g=crewSets(c),ps=[...new Set(g.map(x=>x.p))],one=ps.length===1&&ps[0],k=g[1]||g[0],big=k&&(k.imgs[1]||k.imgs[0]); // the large one shows the back
   const small=g.length>1?g.map(x=>({...x,m:x.imgs[0]})):(k?.imgs||[]).filter(m=>m!==big).slice(0,2).map(m=>({...k,m})),names=g.map(x=>x.name.toLowerCase()),list=names.length>1?names.slice(0,-1).join(', ')+' or '+names.at(-1):names[0];
   return `<section class="wrap crew" aria-labelledby="crew-h"><div class="say"><h2 id="crew-h">${esc(c)}</h2>${one?`<p>${esc(one.name)}, in ${esc(list)}.</p>${price(one)}`:`<p>${ps.length} styles</p>`}</div><div class="go">${btn('Shop '+c.toLowerCase(),'shop-'+slug(c))}</div>
-    ${big?`<a class="big" href="#product-${esc(k.p.id)}" aria-label="${esc(k.p.name)}, ${esc(k.name)}">${pic(big)}</a>`:''}${small.length?`<div class="small">${small.map(x=>`<a href="#product-${esc(x.p.id)}">${pic(x.m)}<span>${one?'':esc(x.p.name)+', '}${esc(one?x.name:x.name.toLowerCase())}</span></a>`).join('')}</div>`:''}</section>`}
+    ${big?`<a class="big" href="#product-${esc(k.p.id)}" aria-label="${esc(k.p.name)}, ${esc(k.name)}">${pic(big)}</a>`:''}${small.length?`<div class="side">${small.length>2?`<div class="ar"><button class="ib" data-act="crew" data-d="-1" aria-label="Previous" disabled>${I(IC.back)}</button><button class="ib" data-act="crew" data-d="1" aria-label="Next">${I(IC.back)}</button></div>`:''}<div class="small">${small.map(x=>`<a href="#product-${esc(x.p.id)}">${pic(x.m)}<span>${one?'':esc(x.p.name)+', '}${esc(one?x.name:x.name.toLowerCase())}</span></a>`).join('')}</div></div>`:''}</section>`}
 // A photo of a piece by itself is nearly square: it is shown whole instead of cropped to the tall frame
-function showCrew(root){$$('.crew img',root).forEach(e=>{const f=()=>e.classList.toggle('whole',e.naturalWidth>e.naturalHeight*.8);e.addEventListener('load',f);if(e.complete)f()})}
+function showCrew(root){$$('.crew img',root).forEach(e=>{const f=()=>e.classList.toggle('whole',e.naturalWidth>e.naturalHeight*.8);e.addEventListener('load',f);if(e.complete)f()});
+  // The arrows go quiet at either end of the row
+  $$('.crew .small',root).forEach(r=>{const [a,b]=$$('.ar button',r.parentNode);if(!a)return;const f=()=>{a.disabled=r.scrollLeft<4;b.disabled=r.scrollLeft>r.scrollWidth-r.clientWidth-4};r.addEventListener('scroll',f,{passive:true});f()})}
 async function showDuo(root=document){showCuts(root);showCrew(root);for(const e of $$('.twin',root)){const p=byId(e.dataset.id);if(!p)continue;
   if(!e.children.length){await Promise.all(duoSets(p).flat().map(Cut.small));if(!e.isConnected)continue;e.innerHTML=duoHTML(p)}
   duoShots(p).forEach(async(m,i)=>{await Cut.big(m);const im=$$('img',e)[i];if(im&&im.src!==Cut.get(m).u)im.src=Cut.get(m).u})}}
