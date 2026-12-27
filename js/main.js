@@ -6,7 +6,7 @@ function render(keep){
   if(s===false||(s&&p))Splash.done();
   if(s===false)return app.innerHTML=`<div class="boot"><div class="bootlogo">${logo('word',0,{brand:{name:'Skylo'}})}</div><h1>Opening soon</h1><p>We are getting the shop ready. Come back in a little while.</p></div>`;
   if(!s||!p){if(last!==h&&$('#app>.skel')){last=h;app.innerHTML=SK.shop(h)}return}
-  try{localStorage.setItem('skylo-count',PR().length);const f=s.sections.find(x=>x.on);localStorage.setItem('skylo-zone',lit(s)?'light':'dark');localStorage.setItem('skylo-pair',f?.type==='hero'&&byId(f.product)?1:0)}catch(e){}
+  try{localStorage.setItem('skylo-count',PR().length);const f=s.sections.find(x=>x.on);localStorage.setItem('skylo-zone',lit(s)?'light':'dark');localStorage.setItem('skylo-pair',f?.type==='hero'&&byId(f.product)?1:0);localStorage.setItem('skylo-still',f?.type==='hero'&&f.bigLogo===false?1:0)}catch(e){}
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
   if(!keep&&last!==h){ui.need='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
   DARK=Mode.ask(s);document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
