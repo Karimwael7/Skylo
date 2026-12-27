@@ -54,8 +54,13 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f){ui.f
   // An empty answer from the browser's saved copy is not final, so wait for the server to confirm it. The confirmation
   // changes no documents, only the snapshot's metadata, so it is delivered only with includeMetadataChanges.
   const live={includeMetadataChanges:true};
-  FB.onSnapshot(FB.doc(db,'settings','store'),live,d=>{if(!d.exists()&&d.metadata.fromCache)return;const v=d.exists()?d.data():false,j=JSON.stringify(v);if(j===fresh.was)return;fresh.was=j;Store.data.settings=fresher(v);fresh()},fail);
-  FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),live,q=>{if(q.empty&&q.metadata.fromCache)return;if(Store.data.products?.length===q.size&&!q.docChanges().length)return;Store.data.products=q.docs.map(d=>({...d.data(),id:d.id}));fresh()},fail);
+  // The same data can arrive twice, from the early request and from the live connection, with its fields in another order. Only a real change redraws the page.
+  const same=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
+  const takeSettings=v=>{const j=same(v);if(j===fresh.was)return;fresh.was=j;Store.data.settings=fresher(v);fresh()};
+  const takeProducts=a=>{const j=same(a);if(j===fresh.wasP)return;fresh.wasP=j;Store.data.products=a;fresh()};
+  FB.onSnapshot(FB.doc(db,'settings','store'),live,d=>{if(!d.exists()&&d.metadata.fromCache)return;takeSettings(d.exists()?d.data():false)},fail);
+  FB.onSnapshot(FB.query(FB.collection(db,'products'),FB.where('visible','==',true)),live,q=>{if(q.empty&&q.metadata.fromCache)return;if(Store.data.products?.length===q.size&&!q.docChanges().length)return;takeProducts(q.docs.map(d=>({...d.data(),id:d.id})))},fail);
+  Early?.then(r=>{if(!r)return;if(!Store.data.settings&&r[0].look)takeSettings(r[0]);if(!Store.data.products&&r[1].length)takeProducts(r[1])});
   setTimeout(()=>{if($('#app>.skel,#app>p.boot'))$('#app').innerHTML='<div class="boot"><h1>Still connecting</h1><p>This is taking longer than usual. The shop will open as soon as it connects, or you can refresh the page.</p></div>'},12000);
   if(!LOCAL)FB.isSupported().then(y=>y&&FB.getAnalytics(app)).catch(()=>{});
 }
