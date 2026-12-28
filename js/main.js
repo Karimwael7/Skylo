@@ -8,7 +8,7 @@ function render(keep){
   if(!s||!p){if(last!==h&&$('#app>.skel')){last=h;app.innerHTML=SK.shop(h)}return}
   try{localStorage.setItem('skylo-count',PR().length);const f=s.sections.find(x=>x.on);localStorage.setItem('skylo-btn',s.look.buttons);localStorage.setItem('skylo-zone',lit(s)?'light':'dark');localStorage.setItem('skylo-pair',f?.type==='hero'&&byId(f.product)?1:0);localStorage.setItem('skylo-still',f?.type==='hero'&&(f.words||f.bigLogo===false)?1:0);localStorage.setItem('skylo-words',f?.type==='hero'&&f.words?1:0)}catch(e){}
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
-  if(!keep&&last!==h){ui.need='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
+  if(!keep&&last!==h){ui.need='';ui.fo='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
   document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
   app.innerHTML=frame(backHTML(h)+shopRoute(h),(h===''||h==='home'?'at-home':h.startsWith('product-')?'at-piece':'')+(keep?'':' enter'));$$('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(h||'home'))a.setAttribute('aria-current','page')});paint();hydrate(app);showShots();showDuo();Slides.start(app);if(!keep)reveal(app);
   if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo({top:Nav.top,behavior:'instant'});
@@ -38,6 +38,9 @@ addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!docume
 document.addEventListener('click',e=>{
   if(e.target.matches('dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();return}
   const b=e.target.closest('[data-act]');if(!b||b.disabled||!shopAct[b.dataset.act])return;if(b.tagName!=='A')e.preventDefault();shopAct[b.dataset.act](b,e)});
+// The size, colour and sort panels close with a press outside them or with Escape
+document.addEventListener('click',e=>{if(ui.fo&&e.target.isConnected&&!e.target.closest('.fd'))fshow('')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.fo&&!$('dialog[open]')){const b=$('#f-'+ui.fo);fshow('');b?.focus()}});
 // Product photos: swipe on a phone, arrow keys on a computer
 let swiped=false,from=null;document.addEventListener('pointerdown',e=>{swiped=false;from=e.pointerType==='touch'&&e.target.closest('.stage .gal')?e:null});
 document.addEventListener('pointerup',e=>{if(!from)return;const x=e.clientX-from.clientX,y=e.clientY-from.clientY;from=null;if(Math.abs(x)>36&&Math.abs(x)>Math.abs(y)){swiped=true;step(x<0?1:-1)}});
@@ -45,6 +48,7 @@ document.addEventListener('keydown',e=>{if(!/^Arrow(Left|Right)$/.test(e.key)||e
 document.addEventListener('submit',e=>{e.preventDefault();shopForm[e.target.dataset.form]?.(e.target)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.co){ui.co[d.co]=t.value;delete ui.coErr[d.co];const er=$('#e-'+d.co);if(er){er.remove();t.removeAttribute('aria-invalid')}
+    if(d.co==='pay')drawSum();
     if(d.co==='phone'&&S().card?.on){loadCard(normPhone(t.value));drawSum()}
     if(d.co==='zone'){const z=S().delivery.zones.find(z=>z.name===t.value);$('#eta').textContent=z?.days?`Arrives in ${z.days}.`:'';$('#sum').innerHTML=sumHTML()}}
   else if(t.id==='q')drawSearch(t.value)});
