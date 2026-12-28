@@ -30,8 +30,8 @@ function productHTML(id){const p=byId(id);if(!p||!p.visible)return missing('This
   <div class="pi"><a class="crumb" href="#shop-${slug(p.category)}">${esc(p.category)}</a><h1>${esc(p.name)}</h1>${price(p)}${p.desc?`<p class="lead">${esc(p.desc)}</p>`:''}${colourHTML(p)}</div>
   <div class="pb">${sizeHTML(p)}
   <div class="act"><div class="qty"><button data-act="pq" data-d="-1" data-id="${esc(p.id)}" aria-label="Fewer">−</button><output>${k.q}</output><button data-act="pq" data-d="1" data-id="${esc(p.id)}" aria-label="More">+</button></div><button class="btn wide" data-act="add" data-id="${esc(p.id)}" ${out?'disabled':''}><span>${out?'Sold out':'Add to bag'}</span></button></div>${out?'':`<button class="btn aqua wide" data-act="buy" data-id="${esc(p.id)}"><span>Buy it now</span></button>`}${perksHTML()}</div></section>
-  ${closeHTML(p,c)}
   <section class="wrap det">${p.details?`<details open><summary>Fabric and fit${I(IC.plus,18)}</summary>${paras(p.details)}</details>`:''}<details><summary>Delivery${I(IC.plus,18)}</summary><p>${freeLines().length?`${freeLines().map(esc).join('. ')}. Otherwise from ${LE(Math.min(...s.delivery.zones.map(z=>+z.fee)))}, depending on your governorate.`:'The fee depends on your governorate and shows at checkout.'}</p></details>${pay.length?`<details><summary>Payment${I(IC.plus,18)}</summary><p>${pay.map(x=>`${x[1]}. ${esc(x[2])}`).join('<br>')}</p></details>`:''}${s.contact.whatsapp?`<details><summary>Questions${I(IC.plus,18)}</summary><p>Not sure about your size or your order? <a href="https://wa.me/${wa(s.contact.whatsapp)}">Ask us on WhatsApp</a></p></details>`:''}</section>
+  ${closeHTML(p,c)}
   ${rel.length?`<section class="wrap sec"><h2>Goes well with it</h2>${grid(rel)}</section>`:''}`}
 /* The product page opens on an empty page with only the piece in the middle. Cut (cut.js) removes each photo's background. */
 const shotClass=g=>(g.raw?'raw ':'')+(g.low?'low':'');
