@@ -65,17 +65,19 @@ function sumHTML(){const t=totals(ui.co.zone);return `<h2>Your order</h2><ul cla
   <form class="code" data-form="code"><label class="vh" for="co-code">Discount code</label><input id="co-code" placeholder="Discount code" value="${esc(ui.code)}"><button class="btn line"><span>Apply</span></button></form>${ui.codeMsg?`<p class="${t.code?'ok':'err'}">${esc(ui.codeMsg)}</p>`:''}
   <dl><dt>Subtotal</dt><dd>${LE(t.sub)}</dd>${t.discount?`<dt>Discount ${esc(t.code)}</dt><dd>−${LE(t.discount)}</dd>`:''}<dt>Delivery</dt><dd>${t.fee===null?'Choose governorate':t.fee?LE(t.fee):'Free'}</dd><dt class="tot">Total</dt><dd class="tot">${LE(t.total)}</dd></dl>`}
 const agree=()=>{const a=['terms','privacy'].map(i=>S().pages.find(p=>p.id===i)).filter(Boolean);return a.length?`<p class="agree">By placing your order you agree to our ${a.map(p=>`<a href="#page-${p.id}">${esc(p.title.toLowerCase())}</a>`).join(' and ')}.</p>`:''};
+// Payment and the order button sit in the order box, under the total. They belong to the form through form="cof".
 function checkoutHTML(){if(!lines().length)return `<section class="wrap sec none"><h1>Your bag is empty</h1><p>Add something you like and come back here to check out.</p>${btn('Go to the shop','shop')}</section>`;
   const po=payOpts();if(!po.some(x=>x[0]===ui.co.pay))ui.co.pay=po[0]?.[0];const z=S().delivery.zones.find(z=>z.name===ui.co.zone);
-  return `<section class="wrap check"><form data-form="checkout" novalidate><h1>Checkout</h1><fieldset><legend>Contact</legend>${F('name','Full name',{a:'name',c:'w2'})}${F('phone','Mobile number',{t:'tel',a:'tel',m:'tel'})}${F('email','Email',{t:'email',a:'email',opt:1})}</fieldset>
-  <fieldset><legend>Delivery</legend>${F('zone','Governorate',{sel:S().delivery.zones.map(z=>z.name)})}${F('city','City or area',{a:'address-level2'})}${F('address','Street, building, floor, apartment',{a:'street-address',c:'w2'})}${F('note','Note for the courier',{area:1,opt:1,c:'w2'})}<p class="eta" id="eta">${z?.days?`Arrives in ${esc(z.days)}.`:''}</p></fieldset>
-  <fieldset class="pay"><legend>Payment</legend>${po.map(([v,l,d])=>`<label><input type="radio" name="pay" data-co="pay" value="${v}" ${ui.co.pay===v?'checked':''}><span><b>${l}</b><small>${esc(d)}</small></span></label>`).join('')||'<p>No payment method is switched on. Please contact us to order.</p>'}</fieldset>
-  <button class="btn wide big" ${po.length?'':'disabled'}><span>Place order</span></button>${agree()}</form><aside id="sum">${sumHTML()}</aside></section>`}
+  return `<section class="wrap check"><form id="cof" data-form="checkout" novalidate><h1>Checkout</h1><fieldset><legend>Contact</legend>${F('name','Full name',{a:'name',c:'w2'})}${F('phone','Mobile number',{t:'tel',a:'tel',m:'tel'})}${F('email','Email',{t:'email',a:'email',opt:1})}</fieldset>
+  <fieldset><legend>Delivery</legend>${F('zone','Governorate',{sel:S().delivery.zones.map(z=>z.name)})}${F('city','City or area',{a:'address-level2'})}${F('address','Street, building, floor, apartment',{a:'street-address',c:'w2'})}${F('note','Note for the courier',{area:1,opt:1,c:'w2'})}<p class="eta" id="eta">${z?.days?`Arrives in ${esc(z.days)}.`:''}</p></fieldset></form>
+  <aside class="sumbox"><div id="sum">${sumHTML()}</div>
+  <fieldset class="pay"><legend>Payment</legend>${po.map(([v,l,d])=>`<label><input type="radio" form="cof" name="pay" data-co="pay" value="${v}" ${ui.co.pay===v?'checked':''}><span><b>${l}</b><small>${esc(d)}</small></span></label>`).join('')||'<p>No payment method is switched on. Please contact us to order.</p>'}</fieldset>
+  <button form="cof" class="btn wide big" ${po.length?'':'disabled'}><span>Place order</span></button>${agree()}</aside></section>`}
 function validate(){const c=ui.co,e={};if((c.name||'').trim().length<3)e.name='Enter your full name';if(!/^01[0125]\d{8}$/.test(normPhone(c.phone)))e.phone='Enter an 11-digit Egyptian mobile number, like 0100 123 4567';if(c.email&&!/^\S+@\S+\.\S+$/.test(c.email))e.email='Check this email address';if(!c.zone)e.zone='Choose your governorate';if(!(c.city||'').trim())e.city='Enter your city or area';if((c.address||'').trim().length<5)e.address='Enter your street and building';return ui.coErr=e}
 async function placeOrder(again){
   if(ui.busy)return;const seen=totals(ui.co.zone),c=ui.co,phone=normPhone(c.phone);if(!seen.L.length)return;
   const want={};seen.L.forEach(l=>{const w=want[l.id]??={};w[l.color+'|'+l.size]=(w[l.color+'|'+l.size]||0)+l.qty});
-  ui.busy=true;const b=$('form[data-form=checkout] .btn.big');if(b){b.disabled=true;b.firstChild.textContent='Placing your order…'}
+  ui.busy=true;const b=$('.btn.big[form=cof]');if(b){b.disabled=true;b.firstChild.textContent='Placing your order…'}
   try{
     // One transaction: read live prices and stock, take the stock, and save the order. All of it happens or none of it.
     const o=await FB.runTransaction(db,async t=>{
