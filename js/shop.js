@@ -1,5 +1,5 @@
 // Skylo shop website. All products, prices, texts and settings come from the database.
-const ui={f:{size:'',color:'',sort:'new',stock:false,q:''},pick:{},co:{},coErr:{},code:'',codeDoc:null,track:null,last:null,busy:false};
+const ui={cards:{},claim:'',cardWait:'',f:{size:'',color:'',sort:'new',stock:false,q:''},pick:{},co:{},coErr:{},code:'',codeDoc:null,track:null,last:null,busy:false};
 const Store={data:{settings:null,products:null,cart:[]}};
 const saveCart=()=>{try{localStorage.setItem('skylo-bag',JSON.stringify(Store.data.cart))}catch(e){}};
 
@@ -47,8 +47,16 @@ const missing=t=>`<section class="wrap sec none"><h1>${esc(t)}</h1><p>Have a loo
 
 /* ---------- bag ---------- */
 function lines(){return Store.data.cart.map((i,n)=>{const p=byId(i.id),c=p?.colors.find(c=>c.name===i.color);return p&&c?{...i,n,p,c,max:stockOf(p,i.color,i.size)}:null}).filter(Boolean)}
-function totals(zone){const L=lines(),d=S().delivery,sub=L.reduce((a,l)=>a+l.p.price*l.qty,0),discount=codeValue(ui.codeDoc,sub),code=discount?ui.codeDoc:null,z=d.zones.find(z=>z.name===zone),n=L.reduce((a,l)=>a+l.qty,0),f=freeOf(),free=f.over>0&&sub-discount>=f.over||f.qty>0&&n>=f.qty,fee=!z?null:free?0:+z.fee;
-  return {L,n,sub,discount,code:code?.code||'',z,free,fee,total:sub-discount+(fee||0)}}
+// The stamp card of the phone number typed at checkout. undefined: not read yet, null: could not be read
+const okPhone=p=>/^01[0125]\d{8}$/.test(p);
+const cardNow=()=>{const p=normPhone(ui.co.phone);return S().card?.on&&okPhone(p)?ui.cards[p]:null};
+async function loadCard(phone){if(!S().card?.on||!okPhone(phone)||ui.cards[phone]!==undefined||ui.cardWait===phone)return;ui.cardWait=phone;let k=null;
+  try{const d=await FB.getDoc(FB.doc(db,'cards',phone));k=d.exists()?d.data():{}}catch(e){console.warn('stamp card',e.code)}
+  ui.cards[phone]=k;if(ui.cardWait===phone)ui.cardWait='';if(location.hash==='#checkout')drawSum();else if(k&&location.hash.startsWith('#order-'))render(true)}
+function drawSum(){const b=$('#sum');if(!b)return;const c=$('#co-code'),val=c?.value,foc=document.activeElement===c;b.innerHTML=sumHTML();const n=$('#co-code');if(n&&val!==undefined){n.value=val;if(foc)n.focus()}}
+const claimHTML=()=>{const c=S().card,a=cardNow()?.gifts||[];return a.length?`<div class="claims">${a.map(g=>`<label class="ck"><input type="checkbox" id="cl-${esc(g.id)}" data-claim="${esc(g.id)}" ${ui.claim===g.id?'checked':''}><span>${esc(fill(c.claim,{reward:g.name}))}<small>${esc(g.kind==='piece'?fill(c.claimPiece,{amount:LE(g.max)}):c.claimNote)}</small></span></label>`).join('')}</div>`:''};
+function totals(zone){const L=lines(),d=S().delivery,sub=L.reduce((a,l)=>a+l.p.price*l.qty,0),discount=codeValue(ui.codeDoc,sub),code=discount?ui.codeDoc:null,z=d.zones.find(z=>z.name===zone),n=L.reduce((a,l)=>a+l.qty,0),f=freeOf(),free=f.over>0&&sub-discount>=f.over||f.qty>0&&n>=f.qty,card=!!z&&!free&&+z.fee>0&&cardNow()?.free>0,fee=!z?null:free||card?0:+z.fee;
+  return {reward:card?'delivery':'',L,n,sub,discount,code:code?.code||'',z,free,fee,total:sub-discount+(fee||0)}}
 const lineImg=c=>{const m=c.imgs.find(th);return m?cutImg(m):'<span></span>'};
 const lineHTML=l=>`<li><a href="#product-${esc(l.p.id)}">${lineImg(l.c)}</a><div><a href="#product-${esc(l.p.id)}">${esc(l.p.name)}</a><small>${esc(l.color)}, ${esc(l.size)}</small><div class="qty sm"><button data-act="cq" data-n="${l.n}" data-d="-1" aria-label="Fewer">−</button><output>${l.qty}</output><button data-act="cq" data-n="${l.n}" data-d="1" ${l.qty>=l.max?'disabled':''} aria-label="More">+</button></div></div><div class="r"><b>${LE(l.p.price*l.qty)}</b><button class="tl" data-act="rm" data-n="${l.n}">Remove</button></div></li>`;
 function drawerHTML(){const t=totals();
@@ -64,10 +72,10 @@ const F=(id,l,o={})=>{const v=ui.co[id]||'',e=ui.coErr[id];return `<div class="f
 const payOpts=()=>{const p=S().payments;return [p.cod&&['cod','Cash on delivery','Pay the courier when your parcel arrives.'],p.instapay&&['instapay','InstaPay',p.instapayHandle?`Transfer to ${p.instapayHandle} and we confirm by phone.`:'We send you the transfer details by phone.']].filter(Boolean)};
 function sumHTML(){const t=totals(ui.co.zone);return `<h2>Your order</h2><ul class="lines mini">${t.L.map(l=>`<li>${lineImg(l.c)}<div>${esc(l.p.name)}<small>${esc(l.color)}, ${esc(l.size)} × ${l.qty}</small></div><b>${LE(l.p.price*l.qty)}</b></li>`).join('')}</ul>
   <form class="code" data-form="code"><label class="vh" for="co-code">Discount code</label><input id="co-code" placeholder="Discount code" value="${esc(ui.code)}"><button class="btn line"><span>Apply</span></button></form>${ui.codeMsg?`<p class="${t.code?'ok':'err'}">${esc(ui.codeMsg)}</p>`:''}
-  <dl><dt>Subtotal</dt><dd>${LE(t.sub)}</dd>${t.discount?`<dt>Discount ${esc(t.code)}</dt><dd>−${LE(t.discount)}</dd>`:''}<dt>Delivery</dt><dd>${t.fee===null?'Choose governorate':t.fee?LE(t.fee):'Free'}</dd><dt class="tot">Total</dt><dd class="tot">${LE(t.total)}</dd></dl>`}
+  <dl><dt>Subtotal</dt><dd>${LE(t.sub)}</dd>${t.discount?`<dt>Discount ${esc(t.code)}</dt><dd>−${LE(t.discount)}</dd>`:''}<dt>Delivery</dt><dd>${t.fee===null?'Choose governorate':t.fee?LE(t.fee):'Free'}</dd><dt class="tot">Total</dt><dd class="tot">${LE(t.total)}</dd></dl>${t.reward?`<p class="ok">${esc(fill(S().card.used,{reward:rewardsOf(S().card).find(r=>r.kind==='delivery')?.name||'Free delivery'}))}</p>`:''}${claimHTML()}`}
 const agree=()=>{const a=['terms','privacy'].map(i=>S().pages.find(p=>p.id===i)).filter(Boolean);return a.length?`<p class="agree">By placing your order you agree to our ${a.map(p=>`<a href="#page-${p.id}">${esc(p.title.toLowerCase())}</a>`).join(' and ')}.</p>`:''};
 // Payment and the order button sit in the order box, under the total. They belong to the form through form="cof".
-function checkoutHTML(){if(!lines().length)return `<section class="wrap sec none"><h1>Your bag is empty</h1><p>Add something you like and come back here to check out.</p>${btn('Go to the shop','shop')}</section>`;
+function checkoutHTML(){loadCard(normPhone(ui.co.phone));if(!lines().length)return `<section class="wrap sec none"><h1>Your bag is empty</h1><p>Add something you like and come back here to check out.</p>${btn('Go to the shop','shop')}</section>`;
   const po=payOpts();if(!po.some(x=>x[0]===ui.co.pay))ui.co.pay=po[0]?.[0];const z=S().delivery.zones.find(z=>z.name===ui.co.zone);
   return `<section class="wrap check"><form id="cof" data-form="checkout" novalidate><h1>Checkout</h1><fieldset><legend>Contact</legend>${F('name','Full name',{a:'name',c:'w2'})}${F('phone','Mobile number',{t:'tel',a:'tel',m:'tel'})}${F('email','Email',{t:'email',a:'email',opt:1})}</fieldset>
   <fieldset><legend>Delivery</legend>${F('zone','Governorate',{sel:S().delivery.zones.map(z=>z.name)})}${F('city','City or area',{a:'address-level2'})}${F('address','Street, building, floor, apartment',{a:'street-address',c:'w2'})}${F('note','Note for the courier',{area:1,opt:1,c:'w2'})}<p class="eta" id="eta">${z?.days?`Arrives in ${esc(z.days)}.`:''}</p></fieldset></form>
@@ -76,30 +84,32 @@ function checkoutHTML(){if(!lines().length)return `<section class="wrap sec none
   <button form="cof" class="btn wide big" ${po.length?'':'disabled'}><span>Place order</span></button>${agree()}</aside></section>`}
 function validate(){const c=ui.co,e={};if((c.name||'').trim().length<3)e.name='Enter your full name';if(!/^01[0125]\d{8}$/.test(normPhone(c.phone)))e.phone='Enter an 11-digit Egyptian mobile number, like 0100 123 4567';if(c.email&&!/^\S+@\S+\.\S+$/.test(c.email))e.email='Check this email address';if(!c.zone)e.zone='Choose your governorate';if(!(c.city||'').trim())e.city='Enter your city or area';if((c.address||'').trim().length<5)e.address='Enter your street and building';return ui.coErr=e}
 async function placeOrder(again){
-  if(ui.busy)return;const seen=totals(ui.co.zone),c=ui.co,phone=normPhone(c.phone);if(!seen.L.length)return;
+  if(ui.busy)return;const seen=totals(ui.co.zone),c=ui.co,phone=normPhone(c.phone),claim=cardNow()?.gifts?.some(g=>g.id===ui.claim)?ui.claim:'';if(!seen.L.length)return;
   const want={};seen.L.forEach(l=>{const w=want[l.id]??={};w[l.color+'|'+l.size]=(w[l.color+'|'+l.size]||0)+l.qty});
   ui.busy=true;const b=$('.btn.big[form=cof]');if(b){b.disabled=true;b.firstChild.textContent='Placing your order…'}
   try{
     // One transaction: read live prices and stock, take the stock, and save the order. All of it happens or none of it.
     const o=await FB.runTransaction(db,async t=>{
       const cr=FB.doc(db,'counters','orders'),cn=await t.get(cr),P={};for(const id in want){const r=FB.doc(db,'products',id),s=await t.get(r);if(!s.exists())throw {say:'Something in your bag is no longer available.'};P[id]={r,d:s.data()}}
+      const kr=seen.reward&&FB.doc(db,'cards',phone),kd=kr&&await t.get(kr);if(kr&&!(kd.data()?.free>0)){delete ui.cards[phone];throw {say:'This reward was already used. Check the new total, then place your order again.'}}
       const items=seen.L.map(l=>({id:l.id,name:P[l.id].d.name,color:l.color,size:l.size,qty:l.qty,price:P[l.id].d.price}));
       for(const id in want)for(const k in want[id]){const n=+P[id].d.stock[k]||0;if(n<want[id][k])throw {say:n?`${P[id].d.name} (${k.replace('|',', ')}) has only ${n} left. Update your bag to continue.`:`${P[id].d.name} (${k.replace('|',', ')}) just sold out.`}}
       const sub=items.reduce((a,i)=>a+i.price*i.qty,0);if(sub!==seen.sub)throw {say:'A price in your bag has just changed. Check the new total, then place your order again.'};
       const no='SK'+(cn.data().n+1),tid=await trackId(no,phone),head={no,at:FB.serverTimestamp(),items,sub,discount:seen.discount,code:seen.code,fee:seen.fee,total:seen.total,pay:c.pay,status:'new'};
-      t.set(FB.doc(db,'orders',no),{...head,take:want,paid:false,tid,note:(c.note||'').trim().slice(0,500),customer:{name:c.name.trim(),phone,email:(c.email||'').trim(),zone:c.zone,city:c.city.trim(),address:c.address.trim()}});
-      t.set(FB.doc(db,'track',tid),head);t.update(cr,{n:cn.data().n+1});
+      t.set(FB.doc(db,'orders',no),{...head,...(kr?{reward:'delivery'}:{}),...(claim?{claim}:{}),take:want,paid:false,tid,note:(c.note||'').trim().slice(0,500),customer:{name:c.name.trim(),phone,email:(c.email||'').trim(),zone:c.zone,city:c.city.trim(),address:c.address.trim()}});
+      t.set(FB.doc(db,'track',tid),head);t.update(cr,{n:cn.data().n+1});if(kr)t.update(kr,{free:kd.data().free-1,last:no});
       for(const id in want){const stock={...P[id].d.stock};for(const k in want[id])stock[k]-=want[id][k];t.update(P[id].r,{stock,lastOrder:no})}
       return {...head,at:Date.now(),customer:{name:c.name.trim(),phone,zone:c.zone,city:c.city.trim(),address:c.address.trim()}};
     });
+    if(seen.reward&&ui.cards[phone])ui.cards[phone]={...ui.cards[phone],free:ui.cards[phone].free-1};ui.claim='';
     ui.last=o;try{sessionStorage.setItem('skylo-last',JSON.stringify(o))}catch(e){}
     Store.data.cart=[];saveCart();ui.code='';ui.codeDoc=null;ui.codeMsg='';ui.co={...c,note:''};ui.busy=false;location.hash='order-'+o.no;
   }catch(e){ui.busy=false;if(e.code==='permission-denied'&&!again)return placeOrder(true); // someone else ordered in the same instant: read the stock again
     console.error(e);render(true);toast(e.say||'We could not place your order. Check your connection and try again.')}
 }
 const PAYT={cod:o=>`Cash on delivery. Have ${LE(o.total)} ready for the courier.`,instapay:()=>'InstaPay transfer. We will confirm it by phone.'};
-function orderHTML(no){const mine=ui.last?.no===no,o=mine?ui.last:ui.track?.no===no?ui.track:null;if(!o)return trackHTML();const c=o.customer;
-  return `<section class="done"><div class="wrap"><h1>${mine?`Thank you, ${esc(c.name.split(' ')[0])}`:`Order ${esc(o.no)}`}</h1><p>${mine?`Your order number is <b>${esc(o.no)}</b>. We will call <b>${esc(c.phone)}</b> to confirm it.`:`Placed on ${when(o.at)}.`}</p>${stepsHTML(o)}</div></section><section class="wrap sec first two">${orderBox(o)}<div>${c?`<h2>Delivering to</h2><p>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}, ${esc(c.zone)}</p>`:''}<h2>Payment</h2><p>${esc(PAYT[o.pay]?.(o)||'')}</p>${btn('Keep shopping','shop')}</div></section>`}
+function orderHTML(no){const mine=ui.last?.no===no,o=mine?ui.last:ui.track?.no===no?ui.track:null;if(!o)return trackHTML();const c=o.customer,ph=c?.phone||o.phone,k=S().card?.on?ui.cards[ph]:null,wait=['new','packed','shipped'].includes(o.status)?piecesOf(o):0;loadCard(ph);
+  return `<section class="done"><div class="wrap"><h1>${mine?`Thank you, ${esc(c.name.split(' ')[0])}`:`Order ${esc(o.no)}`}</h1><p>${mine?`Your order number is <b>${esc(o.no)}</b>. We will call <b>${esc(c.phone)}</b> to confirm it.`:`Placed on ${when(o.at)}.`}</p>${stepsHTML(o)}</div></section>${k?`<section class="wrap cardsec">${cardHTML(k,wait,S().card)}</section>`:''}<section class="wrap sec first two">${orderBox(o)}<div>${c?`<h2>Delivering to</h2><p>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}, ${esc(c.zone)}</p>`:''}<h2>Payment</h2><p>${esc(PAYT[o.pay]?.(o)||'')}</p>${btn('Keep shopping','shop')}</div></section>`}
 const trackHTML=()=>`<section class="wrap sec narrow"><h1>Track your order</h1><p>Enter your order number and the mobile number you used at checkout.</p><form data-form="track"><div class="fld"><label for="tr-no">Order number</label><input id="tr-no" placeholder="SK1042" required></div><div class="fld"><label for="tr-ph">Mobile number</label><input id="tr-ph" type="tel" inputmode="tel" required></div>${ui.trErr?`<p class="err" role="alert">${ui.trErr}</p>`:''}<button class="btn"><span>Find my order</span></button></form></section>`;
 const pageHTML=id=>{const p=S().pages.find(p=>p.id===id);return p?`<section class="wrap sec first prose doc"><h1>${esc(p.title)}</h1>${paras(p.body)}</section>`:missing('This page does not exist')};
 
@@ -167,5 +177,5 @@ const shopForm={
   async code(){const v=$('#co-code').value.trim().toUpperCase().replace(/\//g,'');ui.code=v;ui.codeDoc=null;ui.codeMsg='';$('#sum').classList.add('ld');
     if(v)try{const d=await FB.getDoc(FB.doc(db,'codes',v));const c=d.exists()?d.data():null;ui.codeDoc=c&&{...c,code:v};ui.codeMsg=!c?'This code is not valid':totals().code?`${v} applied`:`This code needs an order of at least ${LE(c.min)}`}catch(e){ui.codeMsg=e.code==='permission-denied'?'This code is not valid':'We could not check this code. Try again.'}const box=$('#sum');if(box){box.classList.remove('ld');box.innerHTML=sumHTML()}},
   checkout(){const e=validate(),k=Object.keys(e);if(k.length){render(true);$('#co-'+k[0])?.focus();return}placeOrder()},
-  async track(){const n=$('#tr-no').value.trim().toUpperCase().replace(/^#/,''),ph=normPhone($('#tr-ph').value);$('#main').innerHTML=SK.order();try{const d=await FB.getDoc(FB.doc(db,'track',await trackId(n,ph)));if(d.exists()){const o=d.data();ui.track={...o,at:toMs(o.at)};ui.last=null;ui.trErr='';if(location.hash==='#order-'+n)render();else location.hash='order-'+n;return}ui.trErr='We could not find an order with that number and phone.'}catch(e){ui.trErr='We could not check right now. Try again in a moment.'}render(true);$('#tr-no').value=n;$('#tr-ph').value=ph}
+  async track(){const n=$('#tr-no').value.trim().toUpperCase().replace(/^#/,''),ph=normPhone($('#tr-ph').value);$('#main').innerHTML=SK.order();try{const d=await FB.getDoc(FB.doc(db,'track',await trackId(n,ph)));if(d.exists()){const o=d.data();ui.track={...o,at:toMs(o.at),phone:ph};delete ui.cards[ph];ui.last=null;ui.trErr='';if(location.hash==='#order-'+n)render();else location.hash='order-'+n;return}ui.trErr='We could not find an order with that number and phone.'}catch(e){ui.trErr='We could not check right now. Try again in a moment.'}render(true);$('#tr-no').value=n;$('#tr-ph').value=ph}
 };

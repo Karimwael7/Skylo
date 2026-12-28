@@ -45,9 +45,10 @@ document.addEventListener('keydown',e=>{if(!/^Arrow(Left|Right)$/.test(e.key)||e
 document.addEventListener('submit',e=>{e.preventDefault();shopForm[e.target.dataset.form]?.(e.target)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.co){ui.co[d.co]=t.value;delete ui.coErr[d.co];const er=$('#e-'+d.co);if(er){er.remove();t.removeAttribute('aria-invalid')}
+    if(d.co==='phone'&&S().card?.on){loadCard(normPhone(t.value));drawSum()}
     if(d.co==='zone'){const z=S().delivery.zones.find(z=>z.name===t.value);$('#eta').textContent=z?.days?`Arrives in ${z.days}.`:'';$('#sum').innerHTML=sumHTML()}}
   else if(t.id==='q')drawSearch(t.value)});
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.claim){ui.claim=t.checked?d.claim:'';drawSum();document.getElementById(t.id)?.focus();return}if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
 {
   try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'))}catch(e){}
   const app=connect(),fail=e=>{console.error(e);Splash.done();if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
