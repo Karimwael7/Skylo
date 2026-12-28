@@ -16,7 +16,7 @@ function render(keep){
   last=h;
 }
 function fresh(){ // new data arrived: update the page without disturbing someone who is typing
-  const t=document.activeElement;if(ui.busy)return;if(last==='checkout'&&$('#sum')&&t?.matches('input,select,textarea')){if(t.id!=='co-code')$('#sum').innerHTML=sumHTML()}else render(shown);shown=true;
+  const t=document.activeElement;if(ui.busy)return;if(last==='checkout'&&$('#sum')&&t?.matches('input,select,textarea')){if(t.id!=='co-code')$('#sum').innerHTML=sumHTML();drawProof()}else render(shown);shown=true;
   if($('#drawer').open)$('#drawer').innerHTML=drawerHTML()}
 // The hero artwork leans slightly with the pointer (no light follows it: the owner does not want hover glows)
 if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.hero,.banner');if(!b)return;const r=b.getBoundingClientRect(),x=(e.clientX-r.x)/r.width,y=(e.clientY-r.y)/r.height;b.style.setProperty('--mx',(x-.5).toFixed(3));b.style.setProperty('--my',(y-.5).toFixed(3))},{passive:true});
@@ -50,11 +50,11 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.co){ui.co[d.co]=t.value;delete ui.coErr[d.co];const er=$('#e-'+d.co);if(er){er.remove();t.removeAttribute('aria-invalid')}
     if(d.co==='pay')drawSum();
     if(d.co==='phone'&&S().card?.on){loadCard(normPhone(t.value));drawSum()}
-    if(d.co==='zone'){const z=S().delivery.zones.find(z=>z.name===t.value);$('#eta').textContent=z?.days?`Arrives in ${z.days}.`:'';$('#sum').innerHTML=sumHTML()}}
+    if(d.co==='zone'){const z=S().delivery.zones.find(z=>z.name===t.value);$('#eta').textContent=z?.days?`Arrives in ${z.days}.`:'';$('#sum').innerHTML=sumHTML();drawProof()}keepCo()}
   else if(t.id==='q')drawSearch(t.value)});
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.claim){ui.claim=t.checked?d.claim:'';drawSum();document.getElementById(t.id)?.focus();return}if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if('proof' in d)return void attach(t);if(d.claim){ui.claim=t.checked?d.claim:'';drawSum();document.getElementById(t.id)?.focus();return}if(d.f){ui.f[d.f]=t.type==='checkbox'?t.checked:t.value;render(true)}});
 {
-  try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'))}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('skylo-bag'));if(Array.isArray(c))Store.data.cart=c;ui.last=JSON.parse(sessionStorage.getItem('skylo-last'));const k=JSON.parse(sessionStorage.getItem('skylo-co'));if(k?.co)Object.assign(ui,k)}catch(e){}
   const app=connect(),fail=e=>{console.error(e);Splash.done();if(!Store.data.settings||!Store.data.products)$('#app').innerHTML='<div class="boot"><h1>We cannot reach the shop</h1><p>Check your connection and refresh the page.</p></div>'};
   // An empty answer from the browser's saved copy is not final, so wait for the server to confirm it. The confirmation
   // changes no documents, only the snapshot's metadata, so it is delivered only with includeMetadataChanges.
