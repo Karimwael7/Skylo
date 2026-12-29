@@ -1,7 +1,9 @@
 // Boot, live data, routing and events for the shop website.
 let last='',shown=false;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
+if(Lang.want())Lang.dress(true);
 function render(keep){
+  if(Store.data.settings)Lang.sync(Store.data.settings);
   const {settings:s,products:p}=Store.data,app=$('#app'),h=decodeURIComponent(location.hash.slice(1));
   if(s===false||(s&&p))Splash.done();
   if(s===false)return app.innerHTML=`<div class="boot"><div class="bootlogo">${logo('word',0,{brand:{name:'Skylo'}})}</div><h1>Opening soon</h1><p>We are getting the shop ready. Come back in a little while.</p></div>`;
@@ -9,7 +11,7 @@ function render(keep){
   try{localStorage.setItem('skylo-count',PR().length);const f=s.sections.find(x=>x.on);localStorage.setItem('skylo-btn',s.look.buttons);localStorage.setItem('skylo-zone',lit(s)?'light':'dark');localStorage.setItem('skylo-pair',f?.type==='hero'&&byId(f.product)?1:0);localStorage.setItem('skylo-still',f?.type==='hero'&&(f.words||f.bigLogo===false)?1:0);localStorage.setItem('skylo-words',f?.type==='hero'&&f.words?1:0)}catch(e){}
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
   if(!keep&&last!==h){ui.need='';ui.fo='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
-  document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
+  document.title=(h.startsWith('product-')&&byId(h.slice(8))?Lang.tr(byId(h.slice(8)).name)+' | ':h==='drop'&&dropOn()?Lang.tr(s.drop.name)+' | ':'')+s.brand.name;
   app.innerHTML=frame(backHTML(h)+shopRoute(h),(h===''||h==='home'?'at-home':h.startsWith('product-')?'at-piece':'')+(keep?'':' enter'));$$('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(h||'home'))a.setAttribute('aria-current','page')});paint();hydrate(app);showShots();showDuo();Slides.start(app);Pins.start(app);if(!keep)reveal(app);
   if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo({top:Nav.top,behavior:'instant'});
   Lift.jump();
@@ -30,7 +32,7 @@ if(matchMedia('(hover:hover)').matches&&!calm.matches)document.addEventListener(
 // Things rise into place the first time they scroll into view
 let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.IntersectionObserver)return;
   eye=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;e.target.style.setProperty('--d',Math.min(n++,7)*70+'ms');e.target.classList.add('in');eye.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});
-  $$('.card,.feat>*,.cat,.prom>div,.banner,.news .wrap,.sec:not(.doc)>h2,.row',root).forEach(e=>{e.classList.add('rv');eye.observe(e)})}
+  $$('.card,.feat>*,.alb>*,.cat,.prom>div,.banner,.news .wrap,.sec:not(.doc)>h2,.row',root).forEach(e=>{e.classList.add('rv');eye.observe(e)})}
 // The photo you tapped grows into the product page, where the browser supports it
 let tapped;document.addEventListener('click',e=>{const a=e.target.closest('.card a[href^="#product-"]');tapped=a?.closest('.card').querySelector('.pic img:not(.backv)')},true);
 addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!document.startViewTransition||calm.matches||document.hidden){tapped=null;return go()}

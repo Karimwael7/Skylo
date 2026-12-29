@@ -8,10 +8,12 @@ const SORTS=[['new','Newest'],['low','Price, low to high'],['high','Price, high 
 // One choice above the products: a quiet button that opens a small panel. Sizes are tiles, colours are dots, the order is a list. ui.fo is the open one.
 const filt=(k,l,v,list)=>{const open=ui.fo===k,now=k==='sort'?list.find(x=>x[0]===v)?.[1]:v;return `<div class="fd fd-${k} ${now?'set':''}"><button class="fdb" id="f-${k}" data-act="fopen" data-k="${k}" aria-expanded="${open}" aria-controls="fp-${k}" aria-label="${l}${now?': '+esc(now):''}"><span>${l}</span>${now?`<b>${esc(now)}</b>`:''}${I(IC.down,16)}</button><div class="fdp" id="fp-${k}" role="group" aria-label="${l}" ${open?'':'hidden'}>${list.map(([x,t])=>`<button data-act="fset" data-k="${k}" data-v="${esc(x)}" aria-pressed="${x===v}">${k==='color'?`<i style="--c:${hexOk(t)}"></i>${esc(x)}`:esc(t)}</button>`).join('')}</div></div>`};
 const fshow=k=>{ui.fo=k;$$('.fdb').forEach(b=>{const on=b.dataset.k===k;b.setAttribute('aria-expanded',on);b.nextElementSibling.hidden=!on})};
+// What a search looks through. In Arabic, the Arabic names count too
+const words=(p,more='')=>{const a=[p.name,p.category,...p.colors.map(c=>c.name)];return [...a,...(Lang.on?a.map(x=>Lang.tr(x)):[]),more].join(' ').toLowerCase()};
 function shopHTML(k){const s=S(),cat=s.categories.find(c=>slug(c)===k),f=ui.f;let a=PR();
   const title=cat||({new:'New in',sale:'Sale'}[k])||(f.q?`Results for “${f.q}”`:'All products');
   if(cat)a=a.filter(p=>p.category===cat);if(k==='new')a=a.filter(p=>p.isNew);if(k==='sale')a=a.filter(p=>p.was>p.price);
-  if(f.q){const q=f.q.toLowerCase();a=a.filter(p=>(p.name+' '+p.category+' '+p.desc+' '+p.colors.map(c=>c.name)).toLowerCase().includes(q))}
+  if(f.q){const q=f.q.toLowerCase();a=a.filter(p=>words(p,p.desc).includes(q))}
   const many=a.length>3||f.size||f.color||f.stock; // a handful of products needs no filters
   const sizes=[...new Set(a.flatMap(p=>p.sizes))],cols=[...new Map(a.flatMap(p=>p.colors).map(c=>[c.name,c.hex]))];
   if(f.size)a=a.filter(p=>p.colors.some(c=>stockOf(p,c.name,f.size)>0));if(f.color)a=a.filter(p=>p.colors.some(c=>c.name===f.color));if(f.stock)a=a.filter(totalStock);
@@ -72,7 +74,7 @@ function addToBag(p,go){const k=pickOf(p),c=p.colors[k.c];if(!k.s){ui.need=p.id;
 const quickHTML=p=>{const k=pickOf(p),c=p.colors[k.c];return `<button class="ib xx" data-act="close" aria-label="Close">${I(IC.x)}</button><div class="quick"><figure>${c?.imgs.find(th)?cutImg(c.imgs.find(th)):''}</figure><div><h2>${esc(p.name)}</h2>${price(p)}${options(p,1)}<button class="btn wide" data-act="add" data-id="${esc(p.id)}"><span>Add to bag</span></button><a class="tl" href="#product-${esc(p.id)}" data-act="close">See full details</a></div></div>`};
 
 /* ---------- checkout ---------- */
-const F=(id,l,o={})=>{const v=ui.co[id]||'',e=ui.coErr[id];return `<div class="fld ${o.c||''}"><label for="co-${id}">${l}${o.opt?' <i>(optional)</i>':''}</label>${o.sel?`<select id="co-${id}" data-co="${id}"><option value="">Choose</option>${o.sel.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:o.area?`<textarea id="co-${id}" data-co="${id}" rows="2">${esc(v)}</textarea>`:`<input id="co-${id}" data-co="${id}" value="${esc(v)}" type="${o.t||'text'}" autocomplete="${o.a||'off'}" ${o.m?`inputmode="${o.m}"`:''} ${e?`aria-invalid="true" aria-describedby="e-${id}"`:''}>`}${e?`<p class="err" id="e-${id}">${e}</p>`:''}</div>`};
+const F=(id,l,o={})=>{const v=ui.co[id]||'',e=ui.coErr[id];return `<div class="fld ${o.c||''}"><label for="co-${id}">${l}${o.opt?' <i>(optional)</i>':''}</label>${o.sel?`<select id="co-${id}" data-co="${id}"><option value="">Choose</option>${o.sel.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:o.area?`<textarea id="co-${id}" data-co="${id}" rows="2">${esc(v)}</textarea>`:`<input id="co-${id}" data-co="${id}" value="${esc(v)}" type="${o.t||'text'}" autocomplete="${o.a||'off'}" ${o.m?`inputmode="${o.m}"`:''} ${e?`aria-invalid="true" aria-describedby="e-${id}"`:''}>`}${e?`<p class="err" id="e-${id}">${e}</p>`:''}</div>`};
 const payOpts=()=>{const p=S().payments;return [p.cod&&['cod','Cash on delivery','Pay the courier when your parcel arrives.'],p.instapay&&['instapay','InstaPay',p.instapayHandle?`Transfer to ${p.instapayHandle} and we confirm by phone.`:'We send you the transfer details by phone.',payoffOn(S())?fill(S().payoff.badge,{percent:+S().payoff.percent}):'']].filter(Boolean)};
 // Under the total: what InstaPay would save, with a press to switch to it
 const payHint=t=>{const p=S().payoff;if(!payoffOn(S())||!t.L.length)return '';if(t.discount&&!p.codes)return p.noCode?`<p class="pnote">${esc(p.noCode)}</p>`:'';return t.save&&!t.payoff&&p.hint?`<button type="button" class="phint" data-act="payinsta">${esc(fill(p.hint,{amount:LE(t.save),percent:+p.percent}))}</button>`:''};
@@ -135,7 +137,7 @@ const pageHTML=id=>{const p=S().pages.find(p=>p.id===id);return p?`<section clas
 /* ---------- routing and actions ---------- */
 function shopRoute(h){const m=(p)=>h.startsWith(p)?h.slice(p.length):null;let r;
   if(h===''||h==='home')return homeHTML();if(h==='shop')return shopHTML('');if((r=m('shop-'))!==null)return shopHTML(r);if((r=m('product-'))!==null)return productHTML(r);
-  if(h==='checkout')return checkoutHTML();if((r=m('order-'))!==null)return orderHTML(r);if(h==='track')return trackHTML();if((r=m('page-'))!==null)return pageHTML(r);return missing('This page does not exist')}
+  if(h==='checkout')return checkoutHTML();if((r=m('order-'))!==null)return orderHTML(r);if(h==='track')return trackHTML();if(h==='drop'&&dropOn())return dropHTML();if((r=m('page-'))!==null)return pageHTML(r);return missing('This page does not exist')}
 const refreshProduct=id=>{const m=$('#modal');if(m.open&&$('.quick',m)){m.innerHTML=quickHTML(byId(id));showCuts(m)}else render(true)};
 // The piece flies into the bag
 async function fly(src,r){const bag=$('[data-act=bag]'),n=$('.n',bag);if(!src||!r||calm.matches||!bag?.animate)return;const t=bag.getBoundingClientRect(),i=new Image();i.src=src;i.className='fly';i.alt='';const w=Math.min(r.width,260),h=w*1.25,x=r.left+(r.width-w)/2,y=Math.max(r.top,70);i.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;document.body.append(i);
@@ -160,6 +162,7 @@ const Row={go(r,d){const step=r.clientWidth+parseFloat(getComputedStyle(r).colum
       m.x=m.to+(x+k*t)*e;m.v=(m.v-w*k*t)*e;if(Math.abs(m.x-m.to)<.4&&Math.abs(m.v)<8){r.scrollLeft=m.to;return end()}r.scrollLeft=m.x;m.raf=requestAnimationFrame(tick)};
     m.raf=requestAnimationFrame(tick)}};
 const shopAct={
+  lang(){Lang.pick(Lang.on?'en':'ar');closeAll();render();scrollTo(0,0)},
   crew(b){Row.go($('.small',b.closest('.side')),+b.dataset.d)},
   totop(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('.top .home')?.focus({preventScroll:true})},
   back(){Nav.back()},
@@ -186,17 +189,19 @@ const shopAct={
   payinsta(){ui.co.pay='instapay';const r=$('.pay input[value=instapay]');if(r)r.checked=true;keepCo();drawSum();r?.focus({preventScroll:true})},
   clearf(){ui.fo='';ui.f={size:'',color:'',sort:'new',stock:false,q:''};render(true)}
 };
-function drawSearch(q){q=q.toLowerCase().trim();const a=PR().filter(p=>!q||(p.name+' '+p.category+' '+p.colors.map(c=>c.name)).toLowerCase().includes(q)).slice(0,6);$('#sr').innerHTML=a.map(p=>`<a href="#product-${esc(p.id)}" data-act="close"><img src="${th(p.colors[0]?.imgs[0])}" alt=""><span>${esc(p.name)}</span><b>${LE(p.price)}</b></a>`).join('')||'<p>No matches. Try “hoodie” or “black”.</p>'}
+function drawSearch(q){q=q.toLowerCase().trim();const a=PR().filter(p=>!q||words(p).includes(q)).slice(0,6);$('#sr').innerHTML=a.map(p=>`<a href="#product-${esc(p.id)}" data-act="close"><img src="${th(p.colors[0]?.imgs[0])}" alt=""><span>${esc(p.name)}</span><b>${LE(p.price)}</b></a>`).join('')||'<p>No matches. Try “hoodie” or “black”.</p>'}
 // The size calculator. What people type stays in this page: it is never saved or sent.
 const drawFit=p=>openModal(fitHTML(p,ui.fit??={fit:0},p.colors[pickOf(p).c],guideFor(p)),'fitm');
 const numOf=v=>parseFloat(String(v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,٫]/g,'.'));
+async function join(f,done){const v=$('input',f).value.trim();if(v.length<5)return toast('Enter your phone number or email.');try{await FB.addDoc(FB.collection(db,'subscribers'),{contact:v.slice(0,120),at:FB.serverTimestamp()});f.innerHTML=`<p class="thanks">${esc(done)}</p>`}catch(e){toast('That did not go through. Try again in a moment.')}}
 const shopForm={
+  rsvp:f=>join(f,S().drop.done),
   fit(f){const p=byId(f.dataset.id),t=ui.fit={id:p.id,h:$('#fit-h').value.trim(),w:$('#fit-w').value.trim(),fit:+($('[name=fit]:checked',f)?.value||0)},w=numOf(t.w);let h=numOf(t.h);if(h>=1.2&&h<=2.3)h=Math.round(h*100); // 1.75 means 175 cm
     const e={};if(!(h>=120&&h<=230))e.h='Type your height in cm, for example 175.';if(!(w>=30&&w<=250))e.w='Type your weight in kg, for example 75.';
     if(Object.keys(e).length)t.err=e;else{t.h=String(h);t.res=fitFind(p,h,w,t.fit)}
     drawFit(p);const el=t.err?$('#fit-'+Object.keys(e)[0]):$('.fbig');el?.focus({preventScroll:true});if(!t.err)$('.fr').scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},
   search(){ui.f={size:'',color:'',sort:'new',stock:false,q:$('#q').value.trim()};closeAll();if(location.hash==='#shop')render();else location.hash='shop'},
-  async news(f){const v=$('input',f).value.trim();if(v.length<5)return toast('Enter your phone number or email.');try{await FB.addDoc(FB.collection(db,'subscribers'),{contact:v.slice(0,120),at:FB.serverTimestamp()});f.innerHTML='<p class="thanks">You are on the list.</p>'}catch(e){toast('That did not go through. Try again in a moment.')}},
+  news:f=>join(f,'You are on the list.'),
   async code(){const v=$('#co-code').value.trim().toUpperCase().replace(/\//g,'');ui.code=v;ui.codeDoc=null;ui.codeMsg='';$('#sum').classList.add('ld');
     if(v)try{const d=await FB.getDoc(FB.doc(db,'codes',v));const c=d.exists()?d.data():null;ui.codeDoc=c&&{...c,code:v};ui.codeMsg=!c?'This code is not valid':totals().code?`${v} applied`:`This code needs an order of at least ${LE(c.min)}`}catch(e){ui.codeMsg=e.code==='permission-denied'?'This code is not valid':'We could not check this code. Try again.'}const box=$('#sum');if(box){box.classList.remove('ld');box.innerHTML=sumHTML();drawProof()}keepCo()},
   checkout(){const e=validate(),k=Object.keys(e);if(k.length){render(true);$('#co-'+k[0])?.focus();return}placeOrder()},
