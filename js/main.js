@@ -10,7 +10,7 @@ function render(keep){
   const y=scrollY,a=document.activeElement,fid=keep&&a?.id,sel=fid&&a.selectionStart;
   if(!keep&&last!==h){ui.need='';ui.fo='';if(h.startsWith('product-')&&ui.pick[h.slice(8)])delete ui.pick[h.slice(8)].v;ui.trErr='';if(!h.startsWith('shop'))ui.f.q='';if(h.startsWith('shop-'))ui.f={size:'',color:'',sort:ui.f.sort,stock:ui.f.stock,q:''}}
   document.title=(h.startsWith('product-')&&byId(h.slice(8))?byId(h.slice(8)).name+' | ':'')+s.brand.name;
-  app.innerHTML=frame(backHTML(h)+shopRoute(h),(h===''||h==='home'?'at-home':h.startsWith('product-')?'at-piece':'')+(keep?'':' enter'));$$('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(h||'home'))a.setAttribute('aria-current','page')});paint();hydrate(app);showShots();showDuo();Slides.start(app);if(!keep)reveal(app);
+  app.innerHTML=frame(backHTML(h)+shopRoute(h),(h===''||h==='home'?'at-home':h.startsWith('product-')?'at-piece':'')+(keep?'':' enter'));$$('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(h||'home'))a.setAttribute('aria-current','page')});paint();hydrate(app);showShots();showDuo();Slides.start(app);Pins.start(app);if(!keep)reveal(app);
   if(keep){scrollTo(0,y);const e=fid&&document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}else if(last!==h)scrollTo({top:Nav.top,behavior:'instant'});
   Lift.jump();
   last=h;
@@ -35,6 +35,8 @@ let eye;function reveal(root){eye?.disconnect();if(calm.matches||!window.Interse
 let tapped;document.addEventListener('click',e=>{const a=e.target.closest('.card a[href^="#product-"]');tapped=a?.closest('.card').querySelector('.pic img:not(.backv)')},true);
 addEventListener('hashchange',()=>{const go=()=>{closeAll();render()};if(!document.startViewTransition||calm.matches||document.hidden){tapped=null;return go()}
   const t=tapped;tapped=null;if(t)t.style.viewTransitionName='piece';const next=location.hash.startsWith('#product-')&&byId(decodeURIComponent(location.hash.slice(9)));document.startViewTransition(async()=>{if(next)await Promise.race([readyShots(next),new Promise(r=>setTimeout(r,900))]);if(t)t.style.viewTransitionName='';go();const p=t&&$('.gal .on');if(p){p.style.viewTransitionName='piece';setTimeout(()=>p.style.viewTransitionName='',900)}}).finished.catch(()=>{})});
+// Shop the room: the piece opens in the colour its card shows
+document.addEventListener('click',e=>{const a=e.target.closest('.pinc [data-ci]'),p=a&&byId(a.dataset.id),i=+a?.dataset.ci;if(!p?.colors[i])return;const k=pickOf(p);if(k.c!==i){k.c=i;delete k.v;if(p.sizes.length>1)k.s=''}},true);
 document.addEventListener('click',e=>{
   if(e.target.matches('dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();return}
   const b=e.target.closest('[data-act]');if(!b||b.disabled||!shopAct[b.dataset.act])return;if(b.tagName!=='A')e.preventDefault();shopAct[b.dataset.act](b,e)});
