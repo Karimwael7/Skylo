@@ -106,6 +106,8 @@ function checkoutHTML(){loadCard(normPhone(ui.co.phone));if(!lines().length)retu
 function validate(){const c=ui.co,e={};if((c.name||'').trim().length<3)e.name='Enter your full name';if(!/^01[0125]\d{8}$/.test(normPhone(c.phone)))e.phone='Enter an 11-digit Egyptian mobile number, like 0100 123 4567';if(c.email&&!/^\S+@\S+\.\S+$/.test(c.email))e.email='Check this email address';if(!c.zone)e.zone='Choose your governorate';if(!(c.city||'').trim())e.city='Enter your city or area';if((c.address||'').trim().length<5)e.address='Enter your street and building';if(needProof()&&!ui.proof)e.proof=S().proof.missing||PROOF.missing;return ui.coErr=e}
 async function placeOrder(again){
   if(ui.busy)return;const seen=totals(ui.co.zone),c=ui.co,phone=normPhone(c.phone),claim=cardNow()?.gifts?.some(g=>g.id===ui.claim)?ui.claim:'';if(!seen.L.length)return;const proof=needProof()?ui.proof:'';
+  // The database checks every line against the real product, and it can only look at so many in one order
+  const kinds=new Set(seen.L.map(l=>l.id)).size,most=8-(seen.reward?2:0)-(seen.code?1:0)-(proof?1:0);if(seen.L.length>10||kinds>most)return toast(seen.L.length>10?'One order can have up to 10 different lines. Please split it into two orders.':`One order can have up to ${most} different products. Please split it into two orders.`,6000);
   const want={};seen.L.forEach(l=>{const w=want[l.id]??={};w[l.color+'|'+l.size]=(w[l.color+'|'+l.size]||0)+l.qty});
   ui.busy=true;const b=$('.btn.big[form=cof]');if(b){b.disabled=true;b.firstChild.textContent='Placing your order…'}
   try{
